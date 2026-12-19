@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { NewScenario } from "@/components/new-scenario";
 import { SiteHeader } from "@/components/site-header";
 import { StartTest } from "@/components/start-test";
-import { listAttempts, type Attempt } from "@/lib/attempts";
+import { countUsedPrompts, listAttempts, type Attempt } from "@/lib/attempts";
 import { auth } from "@/lib/auth/server";
-import { TEST_MINUTES } from "@/lib/limits";
+import { MARKED_PROMPTS_PER_ACCOUNT, MIN_PROMPT_WORDS, SCENARIOS_PER_ACCOUNT, TEST_MINUTES } from "@/lib/limits";
 import { SCENARIOS } from "@/lib/scenarios";
-import { listSharedScenarios } from "@/lib/scenarios/stored";
+import { countCreatedScenarios, listSharedScenarios } from "@/lib/scenarios/stored";
 import { formatMarks } from "@/lib/scoring";
 
 export const metadata = { title: "Scenarios | NSCT Part B practice" };
@@ -48,7 +48,14 @@ function ScenarioRow({ id, title, summary, origin }: { id: string; title: string
 export default async function PracticePage() {
   const { data: session } = await auth.getSession();
   if (!session?.user) redirect("/");
-  const [attempts, shared] = await Promise.all([listAttempts(session.user.id), listSharedScenarios(session.user.id)]);
+  const [attempts, shared, usedPrompts, createdScenarios] = await Promise.all([
+    listAttempts(session.user.id),
+    listSharedScenarios(session.user.id),
+    countUsedPrompts(session.user.id),
+    countCreatedScenarios(session.user.id),
+  ]);
+  const promptsLeft = Math.max(0, MARKED_PROMPTS_PER_ACCOUNT - usedPrompts);
+  const scenariosLeft = Math.max(0, SCENARIOS_PER_ACCOUNT - createdScenarios);
   // eslint-disable-next-line react-hooks/purity -- rendered once per request on the server
   const now = Date.now();
 
@@ -60,6 +67,15 @@ export default async function PracticePage() {
         <p className="lead">
           The clock starts when you open one. Have a quiet half hour ready, and no AI or notes, as in the real test.
         </p>
+        <ul className="notice allowance">
+          <li>
+            <strong>{promptsLeft}</strong> of {MARKED_PROMPTS_PER_ACCOUNT} marked tests left on your account.
+          </li>
+          <li>
+            <strong>{scenariosLeft}</strong> of {SCENARIOS_PER_ACCOUNT} random scenarios left to create.
+          </li>
+          <li>Each prompt needs at least {MIN_PROMPT_WORDS} words to be submitted.</li>
+        </ul>
         <h2>HEC-style sample scenarios</h2>
         <ul className="scenarios">
           {SCENARIOS.map(({ id, title, summary, isOfficialSample }) => (

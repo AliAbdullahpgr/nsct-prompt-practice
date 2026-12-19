@@ -36,10 +36,14 @@ export async function findAttempt(id: string, userId: string) {
 }
 
 /** Failed markings are left out, so an AI outage never uses up someone's allowance. */
-export async function hasUsedAllPrompts(userId: string) {
+export async function countUsedPrompts(userId: string): Promise<number> {
   const [{ used }] = await sql`
     select count(*)::int as used from attempts where user_id = ${userId} and status in ('marking', 'marked')`;
-  return used >= MARKED_PROMPTS_PER_ACCOUNT;
+  return used;
+}
+
+export async function hasUsedAllPrompts(userId: string) {
+  return (await countUsedPrompts(userId)) >= MARKED_PROMPTS_PER_ACCOUNT;
 }
 
 /** Returns the running attempt for this scenario if there is one, otherwise a fresh one. */

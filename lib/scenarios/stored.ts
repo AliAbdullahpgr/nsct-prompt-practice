@@ -28,10 +28,14 @@ export async function findScenario(id: string): Promise<Scenario | undefined> {
   return stored && { ...stored.scenario, id: stored.id, isOfficialSample: false };
 }
 
-export async function hasUsedAllScenarios(userId: string) {
+export async function countCreatedScenarios(userId: string): Promise<number> {
   const [{ created }] = await sql`
     select count(*)::int as created from generated_scenarios where user_id = ${userId} and scenario is not null`;
-  return created >= SCENARIOS_PER_ACCOUNT;
+  return created;
+}
+
+export async function hasUsedAllScenarios(userId: string) {
+  return (await countCreatedScenarios(userId)) >= SCENARIOS_PER_ACCOUNT;
 }
 
 /**
