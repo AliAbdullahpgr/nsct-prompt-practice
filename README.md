@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NSCT Part B practice
 
-## Getting Started
+**Live:** https://nsct-prompt-practice.vercel.app
 
-First, run the development server:
+Timed practice for the prompt-writing task in NSCT 2027. A student picks a scenario, writes one prompt in 30 minutes, and DeepSeek V4.1 Flash marks it against the rubric in HEC's "NSCT 2027: Framework, Design and Specification" (sections 3.2.4 and 3.2.5). It is unofficial and not connected to HEC.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Run it
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+You need Node 22 or later and a `.env.local` file with these settings:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `DATABASE_URL`: the Neon connection string. Run `schema.sql` once on a new database.
+- `NEON_AUTH_BASE_URL`: the Neon Auth URL of the same branch.
+- `NEON_AUTH_COOKIE_SECRET`: at least 32 random characters.
+- `COMMANDCODE_API_KEY`: from https://commandcode.ai/settings/keys. The $1 Go plan has no API access.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then run `npm install` and `npm run dev`.
 
-## Learn More
+## How marking works
 
-To learn more about Next.js, take a look at the following resources:
+`lib/marker.ts` sends the prompt to the model twice. The model only says which indicators are present and quotes the student's words for each. `lib/scoring.ts` drops any quote that is not in the student's text, then works out levels, marks and the band. The two runs are averaged, and a gap of more than one level is flagged.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+When a count reaches a level but a required indicator is missing, the script gets the highest level whose conditions it fully meets.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`npm run calibrate` marks HEC's two sample answers, which HEC scores at about 15 and 100. Run it after changing the rubric text, the judge prompt or the model. `npm test` checks the scoring rules without calling the model.
 
-## Deploy on Vercel
+## Random scenarios
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+"Create random scenario" picks one of the least-used topics from `lib/scenarios/settings.ts` and asks the model to write a scenario on it, with marking notes the student never sees (`lib/scenarios/generate.ts`). Each one is stored in `generated_scenarios` and listed for every signed-in user, without the creator's name.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Accounts
+
+New email accounts must confirm a code sent by Neon Auth before they can sign in. The setting is on the Neon branch, not in this code.
+
+## Limits
+
+`lib/limits.ts` allows 20 marked prompts and 10 random scenarios for the life of an account. Students only see these numbers when they reach them, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 60 markings and 30 scenarios in any 24 hours, because one person can create several accounts.
+
+## Add a scenario
+
+Copy a file in `lib/scenarios`, keep the same kinds of conflicts, unknowns and constraints, write its `markerNotes`, and add it to `SCENARIOS` in `lib/scenarios/index.ts`.
