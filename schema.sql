@@ -48,3 +48,12 @@ create table students (
   updated_at timestamptz not null default now()
 );
 create index students_institution_idx on students (institution_id);
+
+-- What each invited admin may see. institution_id null means full access. Keyed by the invited email,
+-- which Neon Auth requires the accepting account to have. Members of the admin team without a row get no access.
+create table admin_grants (
+  email text primary key,
+  institution_id integer references institutions(id),
+  granted_by text not null,
+  created_at timestamptz not null default now()
+);

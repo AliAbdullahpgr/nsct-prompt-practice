@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "./auth/server";
-import { IS_ADMIN_SQL } from "./admin-team";
+import { adminAccess, findStudentAndAccess, toAccess } from "./admin-team";
 import { sql } from "./database";
 
 export const MAX_NAME_CHARACTERS = 80;
@@ -17,6 +17,11 @@ export async function listInstitutions(): Promise<Institution[]> {
   return (await sql`
     select id, name, short_name as "shortName", is_listed as "isListed"
     from institutions where is_listed order by name`) as Institution[];
+}
+
+/** Listed and student-typed institutions, for choosing an institution admin's scope. */
+export async function listAllInstitutions() {
+  return (await sql`select id, name from institutions order by is_listed desc, name`) as { id: number; name: string }[];
 }
 
 export async function findStudent(userId: string): Promise<Student | undefined> {
@@ -52,32 +57,24 @@ export async function saveStudent(userId: string, name: string, institutionId: n
     on conflict (user_id) do update set name = excluded.name, institution_id = excluded.institution_id, updated_at = now()`;
 }
 
-/** The student's details and admin flag in one round trip; student is undefined until details are saved. */
-async function findStudentAndRole(userId: string) {
-  const rows = await sql.query(
-    `select ${IS_ADMIN_SQL} as "isAdmin", s.user_id as "userId", s.name, s.institution_id as "institutionId",
-      i.name as "institutionName"
-    from neon_auth."user" u
-    left join students s on s.user_id = u.id::text
-    left join institutions i on i.id = s.institution_id
-    where u.id::text = $1`,
-    [userId],
-  );
-  const row = rows.at(0);
-  const student = row?.userId ? ({ userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName } as Student) : undefined;
-  return { student, isAdmin: row?.isAdmin === true };
-}
-
 export async function isAdmin(userId: string) {
-  const rows = await sql.query(`select ${IS_ADMIN_SQL} as "isAdmin" from neon_auth."user" u where u.id::text = $1`, [userId]);
-  return rows.at(0)?.isAdmin === true;
+  return (await adminAccess(userId)) !== null;
 }
 
-/** For pages a student uses: signed in, with a name and an institution saved. */
+/** For pages a student uses: signed in, with a name and an institution saved. access is null for non-admins. */
 export async function requireStudent() {
   const { data: session } = await auth.getSession();
   if (!session?.user) redirect("/");
-  const { student, isAdmin } = await findStudentAndRole(session.user.id);
-  if (!student) redirect("/profile");
-  return { user: session.user, student, isAdmin };
+  const row = await findStudentAndAccess(session.user.id);
+  if (!row?.userId) redirect("/profile");
+  const student: Student = { userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName };
+  const access = toAccess(row);
+  return { user: session.user, student, access, isAdmin: access !== null };
+}
+
+/** For admin pages: a student with admin access, else a 404. */
+export async function requireAdmin() {
+  const session = await requireStudent();
+  if (!session.access) notFound();
+  return { ...session, access: session.access };
 }

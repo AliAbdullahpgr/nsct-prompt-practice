@@ -3,16 +3,18 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { findInstitution, studentSummaries } from "@/lib/admin";
 import { adminDate, mark } from "@/lib/admin-format";
-import { requireStudent } from "@/lib/students";
+import { canSeeInstitution } from "@/lib/admin-team";
+import { requireAdmin } from "@/lib/students";
 
 export const metadata = { title: "Institution | Admin | NSCT Part B practice" };
 
 export default async function InstitutionPage({ params }: PageProps<"/admin/institutions/[id]">) {
-  const session = await requireStudent();
-  if (!session.isAdmin) notFound();
+  const session = await requireAdmin();
   const { id } = await params;
   const institutionId = id === "none" ? null : Number(id);
   if (institutionId !== null && !Number.isInteger(institutionId)) notFound();
+  if (!canSeeInstitution(session.access, institutionId)) notFound();
+  const isFull = session.access.kind === "full";
   const institution = institutionId === null ? undefined : await findInstitution(institutionId);
   if (institutionId !== null && !institution) notFound();
   const students = await studentSummaries(institutionId);
@@ -22,7 +24,7 @@ export default async function InstitutionPage({ params }: PageProps<"/admin/inst
       <SiteHeader name={session.student.name} isAdmin />
       <main className="practice admin">
         <p className="origin">
-          <Link href="/admin">Admin</Link>
+          {isFull ? <Link href="/admin">Admin</Link> : "Institution admin"} · <Link href="/admin/access">Manage admins</Link>
         </p>
         <h1>{institution?.name ?? "No institution yet"}</h1>
         <p className="lead">

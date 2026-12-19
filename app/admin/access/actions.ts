@@ -2,9 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ADMIN_TEAM_NAME, ADMIN_TEAM_SLUG, findAdminTeam, teamRole } from "@/lib/admin-team";
+import {
+  ADMIN_TEAM_NAME,
+  ADMIN_TEAM_SLUG,
+  adminAccess,
+  deleteGrant,
+  findAdminTeam,
+  findGrant,
+  findInvite,
+  findMember,
+  saveGrant,
+  teamRole,
+  type AdminAccess,
+} from "@/lib/admin-team";
 import { auth } from "@/lib/auth/server";
-import { isAdmin } from "@/lib/students";
+import { sql } from "@/lib/database";
 
 export type TeamState = { error?: string; notice?: string } | null;
 
@@ -14,18 +26,32 @@ async function signedIn() {
   return session.user;
 }
 
-/** Owners and admins of the team may manage it; plain members may not. */
+/** Team owners and admins with access may manage admins, each within their own scope. */
 async function manager() {
   const user = await signedIn();
-  const teamId = await findAdminTeam();
+  const [teamId, access] = await Promise.all([findAdminTeam(), adminAccess(user.id)]);
   const role = teamId && (await teamRole(teamId, user.id));
-  if (!teamId || (role !== "owner" && role !== "admin")) return undefined;
-  return { user, teamId };
+  if (!teamId || !access || (role !== "owner" && role !== "admin")) return undefined;
+  return { user, teamId, access };
+}
+
+/** A full admin may change anyone's access; an institution admin only access to their own institution. */
+function mayManage(access: AdminAccess, grant: { institutionId: number | null } | undefined) {
+  if (access.kind === "full") return true;
+  return grant !== undefined && grant.institutionId === access.institutionId;
+}
+
+async function isMember(teamId: string, email: string) {
+  const rows = await sql`
+    select 1 from neon_auth.member m join neon_auth."user" u on u.id = m."userId"
+    where m."organizationId"::text = ${teamId} and lower(u.email) = lower(${email})`;
+  return rows.length > 0;
 }
 
 export async function setUpTeam(): Promise<void> {
   const user = await signedIn();
-  if ((await findAdminTeam()) || !(await isAdmin(user.id))) redirect("/admin/access");
+  const access = await adminAccess(user.id);
+  if ((await findAdminTeam()) || access?.kind !== "full") redirect("/admin/access");
   const { error } = await auth.organization.create({
     name: ADMIN_TEAM_NAME,
     slug: ADMIN_TEAM_SLUG,
@@ -39,37 +65,64 @@ export async function setUpTeam(): Promise<void> {
 export async function inviteAdmin(_previous: TeamState, form: FormData): Promise<TeamState> {
   const allowed = await manager();
   if (!allowed) return { error: "Only members of the admin team can invite admins." };
+  const { user, teamId, access } = allowed;
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a full email address." };
-  const { error } = await auth.organization.inviteMember({
-    email,
-    role: "admin",
-    organizationId: allowed.teamId,
-    resend: true,
-  });
+  if (email === user.email.toLowerCase()) return { error: "That is your own email." };
+
+  let institutionId: number | null;
+  if (access.kind === "institution") {
+    institutionId = access.institutionId;
+  } else if (form.get("scope") === "full") {
+    institutionId = null;
+  } else {
+    institutionId = Number(form.get("institutionId"));
+    const rows = Number.isInteger(institutionId) ? await sql`select 1 from institutions where id = ${institutionId}` : [];
+    if (rows.length === 0) return { error: "Choose the institution this admin will look after." };
+  }
+
+  const previous = await findGrant(email);
+  if (previous && !mayManage(access, previous)) {
+    return { error: "This email already has admin access that you can't change." };
+  }
+  await saveGrant(email, institutionId, user.id);
+  revalidatePath("/admin/access");
+
+  if (await isMember(teamId, email)) return { notice: `${email} is already an admin. Their access is updated.` };
+
+  const { error } = await auth.organization.inviteMember({ email, role: "admin", organizationId: teamId, resend: true });
   if (error) {
     console.error("Admin invitation failed", error);
+    if (previous) await saveGrant(email, previous.institutionId, user.id);
+    else await deleteGrant(email);
     return { error: error.message || "The invitation could not be sent. Try again in a minute." };
   }
-  revalidatePath("/admin/access");
   return { notice: `Invitation sent to ${email}. It works for 48 hours.` };
 }
 
 export async function cancelInvite(form: FormData): Promise<void> {
-  if (!(await manager())) redirect("/admin/access");
+  const allowed = await manager();
+  if (!allowed) redirect("/admin/access");
+  const email = await findInvite(allowed.teamId, String(form.get("invitationId")));
+  if (!email || !mayManage(allowed.access, await findGrant(email))) redirect("/admin/access");
   const { error } = await auth.organization.cancelInvitation({ invitationId: String(form.get("invitationId")) });
   if (error) console.error("Cancelling an invitation failed", error);
+  else if (!(await isMember(allowed.teamId, email))) await deleteGrant(email);
   revalidatePath("/admin/access");
 }
 
 export async function removeAdmin(form: FormData): Promise<void> {
   const allowed = await manager();
   if (!allowed) redirect("/admin/access");
+  const member = await findMember(allowed.teamId, String(form.get("memberId")));
+  if (!member || member.role === "owner" || member.userId === allowed.user.id) redirect("/admin/access");
+  if (!mayManage(allowed.access, await findGrant(member.email))) redirect("/admin/access");
   const { error } = await auth.organization.removeMember({
     memberIdOrEmail: String(form.get("memberId")),
     organizationId: allowed.teamId,
   });
   if (error) console.error("Removing an admin failed", error);
+  else await deleteGrant(member.email);
   revalidatePath("/admin/access");
 }
 

@@ -6,16 +6,16 @@ import { adminDate } from "@/lib/admin-format";
 import { listAttempts } from "@/lib/attempts";
 import { SCENARIOS } from "@/lib/scenarios";
 import { formatMarks } from "@/lib/scoring";
-import { requireStudent } from "@/lib/students";
+import { canSeeInstitution } from "@/lib/admin-team";
+import { requireAdmin } from "@/lib/students";
 
 export const metadata = { title: "Student | Admin | NSCT Part B practice" };
 
 export default async function StudentPage({ params }: PageProps<"/admin/students/[id]">) {
-  const session = await requireStudent();
-  if (!session.isAdmin) notFound();
+  const session = await requireAdmin();
   const { id } = await params;
   const account = await findAccount(id);
-  if (!account) notFound();
+  if (!account || !canSeeInstitution(session.access, account.institutionId)) notFound();
   const attempts = await listAttempts(id);
 
   return (
@@ -23,7 +23,9 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
       <SiteHeader name={session.student.name} isAdmin />
       <main className="practice admin">
         <p className="origin">
-          <Link href="/admin">Admin</Link>
+          <Link href={account.institutionId ? `/admin/institutions/${account.institutionId}` : "/admin/institutions/none"}>
+            {account.institutionName ?? "No institution yet"}
+          </Link>
         </p>
         <h1>{account.name}</h1>
         <p className="lead">

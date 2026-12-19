@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { institutionSummaries, platformTotals } from "@/lib/admin";
 import { mark } from "@/lib/admin-format";
-import { requireStudent } from "@/lib/students";
+import { requireAdmin } from "@/lib/students";
 
 export const metadata = { title: "Admin | NSCT Part B practice" };
 
 export default async function AdminPage() {
-  const session = await requireStudent();
-  if (!session.isAdmin) notFound();
+  const session = await requireAdmin();
+  if (session.access.kind === "institution") redirect(`/admin/institutions/${session.access.institutionId}`);
   const [totals, institutions] = await Promise.all([platformTotals(), institutionSummaries()]);
 
   return (

@@ -82,10 +82,13 @@ export async function findInstitution(id: number) {
 
 export async function findAccount(userId: string) {
   const rows = await sql`
-    select u.id::text as "userId", coalesce(s.name, u.name) as name, u.email, i.name as "institutionName"
+    select u.id::text as "userId", coalesce(s.name, u.name) as name, u.email, i.name as "institutionName",
+      s.institution_id as "institutionId"
     from neon_auth."user" u
     left join students s on s.user_id = u.id::text
     left join institutions i on i.id = s.institution_id
     where u.id::text = ${userId}`;
-  return rows.at(0) as { userId: string; name: string; email: string; institutionName: string | null } | undefined;
+  return rows.at(0) as
+    | { userId: string; name: string; email: string; institutionName: string | null; institutionId: number | null }
+    | undefined;
 }

@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { findAnyAttempt, findAttempt, type Attempt } from "@/lib/attempts";
 import { requireStudent } from "@/lib/students";
 import { findAccount } from "@/lib/admin";
+import { canSeeInstitution } from "@/lib/admin-team";
 import { countWords, MARKING_STALLED_MINUTES, TEST_MINUTES } from "@/lib/limits";
 import { RUBRIC } from "@/lib/rubric";
 import { findScenario } from "@/lib/scenarios/stored";
@@ -58,9 +59,11 @@ export default async function ReportPage({ params }: PageProps<"/report/[id]">) 
   const session = await requireStudent();
   const { id } = await params;
   const owned = await findAttempt(id, session.user.id);
-  const adminAttempt = !owned && session.isAdmin ? await findAnyAttempt(id) : undefined;
-  const attempt = owned ?? adminAttempt;
-  const owner = adminAttempt ? await findAccount(adminAttempt.user_id) : undefined;
+  const anyAttempt = !owned && session.access ? await findAnyAttempt(id) : undefined;
+  const anyOwner = anyAttempt ? await findAccount(anyAttempt.user_id) : undefined;
+  const isVisible = anyOwner !== undefined && canSeeInstitution(session.access, anyOwner.institutionId);
+  const attempt = owned ?? (isVisible ? anyAttempt : undefined);
+  const owner = isVisible ? anyOwner : undefined;
   const scenario = attempt && (await findScenario(attempt.scenario_id));
   if (!attempt || !scenario) notFound();
   if (attempt.prompt === null) {

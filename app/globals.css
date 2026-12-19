@@ -357,3 +357,8 @@ pre {
 .invite-page .lead { max-width: 40rem; }
 .invite-answer { display: grid; gap: 1rem; margin-top: 1.5rem; }
 .admin h2 { margin-top: 2rem; }
+.scope-choice { border: 1px solid var(--rule); padding: 0.75rem 1rem; display: grid; gap: 0.5rem; margin: 0; }
+.scope-choice legend { font-weight: 600; padding: 0 0.25rem; }
+.scope-choice label { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 400; }
+.scope-choice input { width: auto; margin-top: 0.3rem; }
+.invite-form select { font: inherit; padding: 0.55rem 0.65rem; border: 1px solid var(--pencil); border-radius: 3px; width: 100%; background: var(--paper); }
