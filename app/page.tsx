@@ -33,7 +33,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/">) {
     <>
       <header className="site-header">
         <p className="brand">NSCT Part B practice</p>
-        <p className="brand-note">For the NSCT 2027 prompt-writing task</p>
+        <MadeBy />
       </header>
       <main className="welcome">
         <section>
@@ -85,7 +85,6 @@ export default async function SignInPage({ searchParams }: PageProps<"/">) {
           </p>
         </div>
       </main>
-      <MadeBy />
     </>
   );
 }

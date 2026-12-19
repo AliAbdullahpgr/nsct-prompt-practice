@@ -1,0 +1,20 @@
+// Universities and campuses in Multan, from Punjab HEC's list of recognised universities and HEC's list of campuses.
+export const MULTAN_INSTITUTIONS: { name: string; shortName: string }[] = [
+  { name: "Bahauddin Zakariya University", shortName: "BZU" },
+  { name: "Muhammad Nawaz Shareef University of Agriculture, Multan", shortName: "MNSUAM" },
+  { name: "Muhammad Nawaz Sharif University of Engineering and Technology, Multan", shortName: "MNS-UET" },
+  { name: "The Women University Multan", shortName: "WUM" },
+  { name: "Nishtar Medical University", shortName: "NMU" },
+  { name: "Emerson University Multan", shortName: "EUM" },
+  { name: "NFC Institute of Engineering and Technology", shortName: "NFC IET" },
+  { name: "Institute of Southern Punjab", shortName: "ISP" },
+  { name: "Multan University of Science and Technology", shortName: "MUST" },
+  { name: "The Times Institute, Multan", shortName: "Times" },
+  { name: "Air University, Multan Campus", shortName: "AUMC" },
+  { name: "FAST-NUCES, Multan Campus", shortName: "FAST" },
+  { name: "National University of Modern Languages, Multan Campus", shortName: "NUML" },
+  { name: "NCBA&E, Multan Campus", shortName: "NCBA&E" },
+  { name: "University of Education, Multan Campus", shortName: "UE" },
+  { name: "Virtual University of Pakistan, Multan", shortName: "VU" },
+  { name: "Allama Iqbal Open University, Multan Campus", shortName: "AIOU" },
+];

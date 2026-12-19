@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { AnswerSheet } from "@/components/answer-sheet";
 import { findAttempt } from "@/lib/attempts";
-import { auth } from "@/lib/auth/server";
+import { requireStudent } from "@/lib/students";
 import { TEST_MINUTES } from "@/lib/limits";
 import { TASK_POINTS, TASK_RULES, taskText } from "@/lib/rubric";
 import { findScenario } from "@/lib/scenarios/stored";
@@ -9,8 +9,7 @@ import { findScenario } from "@/lib/scenarios/stored";
 export const metadata = { title: "Test in progress | NSCT Part B practice" };
 
 export default async function TestPage({ params }: PageProps<"/test/[id]">) {
-  const { data: session } = await auth.getSession();
-  if (!session?.user) redirect("/");
+  const session = await requireStudent();
   const { id } = await params;
   const attempt = await findAttempt(id, session.user.id);
   const scenario = attempt && (await findScenario(attempt.scenario_id));

@@ -4,8 +4,9 @@ import { LevelBubbles } from "@/components/level-bubbles";
 import { MarkAgain } from "@/components/mark-again";
 import { WatchMarking } from "@/components/watch-marking";
 import { SiteHeader } from "@/components/site-header";
-import { findAttempt, type Attempt } from "@/lib/attempts";
-import { auth } from "@/lib/auth/server";
+import { findAnyAttempt, findAttempt, type Attempt } from "@/lib/attempts";
+import { requireStudent } from "@/lib/students";
+import { findAccount } from "@/lib/admin";
 import { countWords, MARKING_STALLED_MINUTES, TEST_MINUTES } from "@/lib/limits";
 import { RUBRIC } from "@/lib/rubric";
 import { findScenario } from "@/lib/scenarios/stored";
@@ -54,13 +55,18 @@ function Criterion({ criterion, scored }: { criterion: (typeof RUBRIC)[number]; 
 }
 
 export default async function ReportPage({ params }: PageProps<"/report/[id]">) {
-  const { data: session } = await auth.getSession();
-  if (!session?.user) redirect("/");
+  const session = await requireStudent();
   const { id } = await params;
-  const attempt = await findAttempt(id, session.user.id);
+  const owned = await findAttempt(id, session.user.id);
+  const adminAttempt = !owned && session.isAdmin ? await findAnyAttempt(id) : undefined;
+  const attempt = owned ?? adminAttempt;
+  const owner = adminAttempt ? await findAccount(adminAttempt.user_id) : undefined;
   const scenario = attempt && (await findScenario(attempt.scenario_id));
   if (!attempt || !scenario) notFound();
-  if (attempt.prompt === null) redirect(`/test/${id}`);
+  if (attempt.prompt === null) {
+    if (owned) redirect(`/test/${id}`);
+    notFound();
+  }
 
   const { report, prompt } = attempt;
   const minutes = minutesUsed(attempt);
@@ -71,8 +77,13 @@ export default async function ReportPage({ params }: PageProps<"/report/[id]">) 
 
   return (
     <>
-      <SiteHeader name={session.user.name} />
+      <SiteHeader name={session.student.name} isAdmin={session.isAdmin} />
       <main className="report">
+        {owner && (
+          <p className="notice">
+            Admin view: {owner.name}, {owner.institutionName ?? "no institution yet"}.
+          </p>
+        )}
         <p className="origin">{scenario.title}</p>
         {report ? (
           <>
@@ -115,11 +126,11 @@ export default async function ReportPage({ params }: PageProps<"/report/[id]">) 
           <div className="result">
             <h1>Saved, not marked yet</h1>
             <p>The AI could not finish marking this prompt. Your text is safe, and you can ask it to mark again.</p>
-            <MarkAgain attemptId={id} />
+            {owner ? <p>Only the student can ask for it to be marked again.</p> : <MarkAgain attemptId={id} />}
           </div>
         )}
         <details>
-          <summary>Your prompt</summary>
+          <summary>{owner ? "Their prompt" : "Your prompt"}</summary>
           <pre>{prompt}</pre>
         </details>
         {report && scenario.modelAnswer && (
@@ -129,7 +140,7 @@ export default async function ReportPage({ params }: PageProps<"/report/[id]">) 
           </details>
         )}
         <p>
-          <Link href="/practice">Back to scenarios</Link>
+          {owner ? <Link href={`/admin/students/${owner.userId}`}>Back to {owner.name}</Link> : <Link href="/practice">Back to scenarios</Link>}
         </p>
       </main>
     </>

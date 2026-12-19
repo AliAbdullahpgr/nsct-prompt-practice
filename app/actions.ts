@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth/server";
 import { hasUsedAllPrompts, openAttempt } from "@/lib/attempts";
 import { MARKED_PROMPTS_PER_ACCOUNT } from "@/lib/limits";
 import { findScenario } from "@/lib/scenarios/stored";
+import { MAX_INSTITUTION_CHARACTERS, MAX_NAME_CHARACTERS, resolveInstitution, saveStudent, tidy } from "@/lib/students";
 
 export type FormState = { error: string } | null;
 /** unconfirmedEmail is set when the next step is to type the emailed code. */
@@ -62,4 +63,22 @@ export async function startTest(_previous: FormState, form: FormData): Promise<F
     return { error: `You have used all ${MARKED_PROMPTS_PER_ACCOUNT} tests on this account. Your reports stay available below.` };
   }
   redirect(`/test/${await openAttempt(session.user.id, scenario.id)}`);
+}
+
+export async function saveProfile(_previous: FormState, form: FormData): Promise<FormState> {
+  const { data: session } = await auth.getSession();
+  if (!session?.user) redirect("/");
+  const name = tidy(String(form.get("name") ?? ""));
+  const typed = tidy(String(form.get("institution") ?? ""));
+  const pickedId = Number(form.get("institutionId"));
+  if (!name) return { error: "Enter your name." };
+  if (name.length > MAX_NAME_CHARACTERS) return { error: `Keep your name under ${MAX_NAME_CHARACTERS} characters.` };
+  if (!typed) return { error: "Choose your institution, or type its name." };
+  if (typed.length > MAX_INSTITUTION_CHARACTERS) {
+    return { error: `Keep the institution name under ${MAX_INSTITUTION_CHARACTERS} characters.` };
+  }
+  const institutionId = await resolveInstitution({ id: Number.isInteger(pickedId) && pickedId > 0 ? pickedId : null, name: typed }, session.user.id);
+  if (!institutionId) return { error: "Choose your institution, or type its name." };
+  await saveStudent(session.user.id, name, institutionId);
+  redirect("/practice");
 }

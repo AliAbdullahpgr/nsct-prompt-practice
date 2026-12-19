@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { NewScenario } from "@/components/new-scenario";
 import { SiteHeader } from "@/components/site-header";
 import { StartTest } from "@/components/start-test";
 import { countUsedPrompts, listAttempts, type Attempt } from "@/lib/attempts";
-import { auth } from "@/lib/auth/server";
+import { requireStudent } from "@/lib/students";
 import { MARKED_PROMPTS_PER_ACCOUNT, MIN_PROMPT_WORDS, SCENARIOS_PER_ACCOUNT, TEST_MINUTES } from "@/lib/limits";
 import { SCENARIOS } from "@/lib/scenarios";
 import { countCreatedScenarios, listSharedScenarios } from "@/lib/scenarios/stored";
@@ -46,8 +45,7 @@ function ScenarioRow({ id, title, summary, origin }: { id: string; title: string
 }
 
 export default async function PracticePage() {
-  const { data: session } = await auth.getSession();
-  if (!session?.user) redirect("/");
+  const session = await requireStudent();
   const [attempts, shared, usedPrompts, createdScenarios] = await Promise.all([
     listAttempts(session.user.id),
     listSharedScenarios(session.user.id),
@@ -61,11 +59,14 @@ export default async function PracticePage() {
 
   return (
     <>
-      <SiteHeader name={session.user.name} />
+      <SiteHeader name={session.student.name} isAdmin={session.isAdmin} />
       <main className="practice">
         <h1>Choose a scenario</h1>
         <p className="lead">
           The clock starts when you open one. Have a quiet half hour ready, and no AI or notes, as in the real test.
+        </p>
+        <p className="origin">
+          Practising as {session.student.name}, {session.student.institutionName}. <Link href="/profile">Change your details</Link>
         </p>
         <ul className="notice allowance">
           <li>

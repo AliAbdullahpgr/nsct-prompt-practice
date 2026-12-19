@@ -31,6 +31,14 @@ When a count reaches a level but a required indicator is missing, the script get
 
 New email accounts must confirm a code sent by Neon Auth before they can sign in. The setting is on the Neon branch, not in this code.
 
+## Students and institutions
+
+After signing in, everyone saves their name and institution once at `/profile` before they can practise. The institution comes from a searchable list of universities and campuses in Multan (`lib/institutions.ts`), or the student types it. A typed one is saved unlisted, and a typed short name such as "BZU" matches the listed one. `scripts/migrate-students.ts` creates the `institutions` and `students` tables and seeds the list; it is safe to run again.
+
+## Admin
+
+An account whose `role` in `neon_auth.user` is `admin` sees an Admin link. `/admin` lists every institution with its students, marked tests, average and best mark, and leads to each student's tests and reports. Accounts that have not saved their details are grouped under "No institution yet".
+
 ## Limits
 
 `lib/limits.ts` allows 30 marked prompts and 5 random scenarios for the life of an account. A prompt needs at least 300 words. The Scenarios page shows each student how many of both they have left, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 500 markings and 150 scenarios in any 24 hours, because one person can create several accounts.

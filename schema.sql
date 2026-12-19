@@ -27,3 +27,24 @@ create table generated_scenarios (
   scenario jsonb,
   created_at timestamptz not null default now()
 );
+
+-- Students pick a listed institution or type their own; typed ones are saved unlisted so the admin can see them.
+create table institutions (
+  id serial primary key,
+  name text not null,
+  short_name text,
+  city text not null default 'Multan',
+  is_listed boolean not null default true,
+  created_by text,
+  created_at timestamptz not null default now()
+);
+create unique index institutions_name_idx on institutions (lower(name));
+
+create table students (
+  user_id text primary key,
+  name text not null,
+  institution_id integer not null references institutions(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index students_institution_idx on students (institution_id);

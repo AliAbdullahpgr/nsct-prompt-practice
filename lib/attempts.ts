@@ -35,6 +35,15 @@ export async function findAttempt(id: string, userId: string) {
   return rows.at(0);
 }
 
+/** For the platform admin, who may open anyone's attempt. */
+export async function findAnyAttempt(id: string) {
+  if (!isUuid(id)) return undefined;
+  const rows = (await sql`
+    select id, user_id, scenario_id, started_at, submitted_at, marking_started_at, prompt, report, status from attempts
+    where id = ${id}`) as (Attempt & { user_id: string })[];
+  return rows.at(0);
+}
+
 /** Failed markings are left out, so an AI outage never uses up someone's allowance. */
 export async function countUsedPrompts(userId: string): Promise<number> {
   const [{ used }] = await sql`
