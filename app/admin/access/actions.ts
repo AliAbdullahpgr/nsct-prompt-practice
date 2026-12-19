@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin-team";
 import { auth } from "@/lib/auth/server";
 import { sql } from "@/lib/database";
+import { MAX_INSTITUTION_CHARACTERS, resolveInstitution, tidy } from "@/lib/students";
 
 export type TeamState = { error?: string; notice?: string } | null;
 
@@ -76,9 +77,18 @@ export async function inviteAdmin(_previous: TeamState, form: FormData): Promise
   } else if (form.get("scope") === "full") {
     institutionId = null;
   } else {
-    institutionId = Number(form.get("institutionId"));
-    const rows = Number.isInteger(institutionId) ? await sql`select 1 from institutions where id = ${institutionId}` : [];
-    if (rows.length === 0) return { error: "Choose the institution this admin will look after." };
+    // A picked institution, or a typed name: an existing one by name or short name, else a new one.
+    const typed = tidy(String(form.get("institution") ?? ""));
+    const pickedId = Number(form.get("institutionId"));
+    if (!typed) return { error: "Choose the institution this admin will look after, or type a new one." };
+    if (typed.length > MAX_INSTITUTION_CHARACTERS) {
+      return { error: `Keep the institution name under ${MAX_INSTITUTION_CHARACTERS} characters.` };
+    }
+    const resolved = await resolveInstitution({ id: Number.isInteger(pickedId) && pickedId > 0 ? pickedId : null, name: typed }, user.id);
+    if (!resolved) return { error: "Choose the institution this admin will look after, or type a new one." };
+    institutionId = resolved;
+    // An institution with its own admin belongs in the list students search, even if a student typed it first.
+    await sql`update institutions set is_listed = true where id = ${institutionId}`;
   }
 
   const previous = await findGrant(email);

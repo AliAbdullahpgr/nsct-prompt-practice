@@ -2,9 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { inviteAdmin } from "@/app/admin/access/actions";
+import { InstitutionPicker } from "@/components/institution-picker";
+import type { Institution } from "@/lib/students";
 
 type Props =
-  | { mode: "full"; institutions: { id: number; name: string }[] }
+  | { mode: "full"; institutions: Institution[] }
   | { mode: "institution"; institutionName: string };
 
 export function InviteAdminForm(props: Props) {
@@ -32,19 +34,11 @@ export function InviteAdminForm(props: Props) {
             </label>
           </fieldset>
           {scope === "institution" && (
-            <label>
-              Institution
-              <select name="institutionId" required defaultValue="">
-                <option value="" disabled>
-                  Choose an institution
-                </option>
-                {props.institutions.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="field">
+              <label htmlFor="institution">Institution</label>
+              <InstitutionPicker institutions={props.institutions} initial={{ id: null, name: "" }} />
+              <small>Search the list, or type a new institution&apos;s full name and choose &quot;Use&quot; to add it</small>
+            </div>
           )}
         </>
       ) : (

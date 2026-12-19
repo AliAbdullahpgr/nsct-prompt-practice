@@ -20,8 +20,10 @@ export async function listInstitutions(): Promise<Institution[]> {
 }
 
 /** Listed and student-typed institutions, for choosing an institution admin's scope. */
-export async function listAllInstitutions() {
-  return (await sql`select id, name from institutions order by is_listed desc, name`) as { id: number; name: string }[];
+export async function listAllInstitutions(): Promise<Institution[]> {
+  return (await sql`
+    select id, name, short_name as "shortName", is_listed as "isListed"
+    from institutions order by is_listed desc, name`) as Institution[];
 }
 
 export async function findStudent(userId: string): Promise<Student | undefined> {
