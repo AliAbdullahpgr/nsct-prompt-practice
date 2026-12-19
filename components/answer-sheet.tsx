@@ -140,7 +140,7 @@ export function AnswerSheet({ attemptId, remainingMs, children }: Props) {
               spellCheck={false}
               placeholder="I am a ... graduate."
             />
-            <p className="word-count">{words} words. Aim for about 300 to 600. Your draft is kept in this browser.</p>
+            <p className="word-count">{words} words. Write at least {MIN_PROMPT_WORDS}, ideally up to 600. Your draft is kept in this browser.</p>
           </div>
         </main>
       )}

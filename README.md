@@ -17,7 +17,7 @@ Then run `npm install` and `npm run dev`.
 
 ## How marking works
 
-`lib/marker.ts` sends the prompt to the model twice. The model only says which indicators are present and quotes the student's words for each. `lib/scoring.ts` drops any quote that is not in the student's text, then works out levels, marks and the band. The two runs are averaged, and a gap of more than one level is flagged.
+`lib/marker.ts` sends the prompt to the model once. The model only says which indicators are present and quotes the student's words for each. `lib/scoring.ts` drops any quote that is not in the student's text, then works out levels, marks and the band. `buildReport` can still average several runs and flag a gap of more than one level, but the site sends one to keep the cost down.
 
 When a count reaches a level but a required indicator is missing, the script gets the highest level whose conditions it fully meets.
 
@@ -33,7 +33,7 @@ New email accounts must confirm a code sent by Neon Auth before they can sign in
 
 ## Limits
 
-`lib/limits.ts` allows 20 marked prompts and 10 random scenarios for the life of an account. Students only see these numbers when they reach them, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 500 markings and 150 scenarios in any 24 hours, because one person can create several accounts.
+`lib/limits.ts` allows 30 marked prompts and 5 random scenarios for the life of an account. A prompt needs at least 300 words. Students only see the account totals when they reach them, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 500 markings and 150 scenarios in any 24 hours, because one person can create several accounts.
 
 ## Add a scenario
 

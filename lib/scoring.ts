@@ -126,7 +126,7 @@ export function copiedPercent(script: string, scenario: string) {
   return own.length ? Math.round((copied.size / own.length) * 100) : 0;
 }
 
-export function buildReport(runs: [MarkerRun, MarkerRun], script: string, scenario: string): Report {
+export function buildReport(runs: MarkerRun[], script: string, scenario: string): Report {
   const flags: string[] = [];
   const isOffTopic = runs.every((run) => run.isOffTopic);
 
@@ -144,11 +144,11 @@ export function buildReport(runs: [MarkerRun, MarkerRun], script: string, scenar
       return { criterion, quotes, level };
     });
     const runLevels = checked.map((run) => run.level);
-    const level = (runLevels[0] + runLevels[1]) / 2;
-    if (Math.abs(runLevels[0] - runLevels[1]) > 1) {
+    const level = runLevels.reduce((sum, runLevel) => sum + runLevel, 0) / runLevels.length;
+    if (Math.max(...runLevels) - Math.min(...runLevels) > 1) {
       flags.push(`The two marking runs disagreed on "${name}" by more than one level. In the real test a person would check it.`);
     }
-    const stricter = checked[runLevels[0] <= runLevels[1] ? 0 : 1].criterion;
+    const stricter = checked[runLevels.indexOf(Math.min(...runLevels))].criterion;
     return {
       id,
       level,
@@ -158,7 +158,7 @@ export function buildReport(runs: [MarkerRun, MarkerRun], script: string, scenar
       feedback: stricter.feedback,
       indicators: indicators.map((indicator) => {
         const evidence = checked.map((run) => run.quotes.get(indicator.id)).filter((quote) => quote !== undefined);
-        const outcome: IndicatorOutcome = evidence.length === 2 ? "met" : evidence.length === 1 ? "partial" : "missing";
+        const outcome: IndicatorOutcome = evidence.length === runs.length ? "met" : evidence.length > 0 ? "partial" : "missing";
         return { id: indicator.id, outcome, evidence: evidence[0] ?? "" };
       }),
     };
@@ -177,7 +177,7 @@ export function buildReport(runs: [MarkerRun, MarkerRun], script: string, scenar
   return {
     total,
     band: bandFor(total),
-    discipline: runs[0].discipline ?? runs[1].discipline,
+    discipline: runs.map((run) => run.discipline).find((discipline) => discipline !== null) ?? null,
     criteria,
     attributes: RUBRIC.flatMap(({ id, graduateAttribute }) =>
       graduateAttribute

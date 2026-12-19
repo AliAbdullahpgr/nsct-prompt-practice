@@ -90,6 +90,7 @@ export async function markScript(scenario: Scenario, script: string): Promise<Re
     temperature: 0,
     parse: parseRun,
   };
-  const runs = await Promise.all([requestJson(request), requestJson(request)]);
+  // One run per submission keeps the cost down. buildReport still averages several runs if more are passed.
+  const runs = [await requestJson(request)];
   return buildReport(runs, script, scenarioText(scenario));
 }

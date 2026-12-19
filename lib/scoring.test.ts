@@ -112,6 +112,13 @@ describe("buildReport", () => {
     expect(report.flags.filter((flag) => flag.includes("disagreed"))).toHaveLength(1);
   });
 
+  it("marks a single run with whole levels and no partial indicators", () => {
+    const report = buildReport([run((id) => !id.startsWith("C4"))], SCRIPT, "");
+    expect(report.criteria.find((entry) => entry.id === "C5")).toMatchObject({ level: 4, runLevels: [4] });
+    expect(report.criteria.flatMap((entry) => entry.indicators).some((entry) => entry.outcome === "partial")).toBe(false);
+    expect(report.flags.filter((flag) => flag.includes("disagreed"))).toHaveLength(0);
+  });
+
   it("scores an off-topic script 0 and flags it", () => {
     const offTopic = run(() => true, { isOffTopic: true });
     const report = buildReport([offTopic, offTopic], SCRIPT, "");
