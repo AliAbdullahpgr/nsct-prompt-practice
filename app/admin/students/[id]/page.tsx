@@ -51,9 +51,9 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
                       <td>{adminDate.format(attempt.started_at)}</td>
                       <td>{title?.split(":")[0]}</td>
                       <td>
-                        {attempt.report ? (
-                          <Link href={`/report/${attempt.id}`}>{`${formatMarks(attempt.report.total)} / 100, ${attempt.report.band}`}</Link>
-                        ) : attempt.prompt !== null ? (
+                        {attempt.total !== null ? (
+                          <Link href={`/report/${attempt.id}`}>{`${formatMarks(attempt.total)} / 100, ${attempt.band}`}</Link>
+                        ) : attempt.is_saved ? (
                           <Link href={`/report/${attempt.id}`}>{attempt.status === "marking" ? "Being marked" : "Saved, not marked"}</Link>
                         ) : (
                           "Not submitted"

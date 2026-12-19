@@ -51,6 +51,20 @@ export async function saveStudent(userId: string, name: string, institutionId: n
     on conflict (user_id) do update set name = excluded.name, institution_id = excluded.institution_id, updated_at = now()`;
 }
 
+/** The student's details and admin flag in one round trip; student is undefined until details are saved. */
+async function findStudentAndRole(userId: string) {
+  const rows = await sql`
+    select u.role = 'admin' as "isAdmin", s.user_id as "userId", s.name, s.institution_id as "institutionId",
+      i.name as "institutionName"
+    from neon_auth."user" u
+    left join students s on s.user_id = u.id::text
+    left join institutions i on i.id = s.institution_id
+    where u.id::text = ${userId}`;
+  const row = rows.at(0);
+  const student = row?.userId ? ({ userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName } as Student) : undefined;
+  return { student, isAdmin: row?.isAdmin === true };
+}
+
 export async function isAdmin(userId: string) {
   const rows = await sql`select role from neon_auth."user" where id = ${userId}`;
   return rows.at(0)?.role === "admin";
@@ -60,7 +74,7 @@ export async function isAdmin(userId: string) {
 export async function requireStudent() {
   const { data: session } = await auth.getSession();
   if (!session?.user) redirect("/");
-  const [student, admin] = await Promise.all([findStudent(session.user.id), isAdmin(session.user.id)]);
+  const { student, isAdmin } = await findStudentAndRole(session.user.id);
   if (!student) redirect("/profile");
-  return { user: session.user, student, isAdmin: admin };
+  return { user: session.user, student, isAdmin };
 }

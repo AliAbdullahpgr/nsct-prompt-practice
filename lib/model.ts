@@ -1,7 +1,5 @@
 const ENDPOINT = process.env.COMMANDCODE_API_URL ?? "https://api.commandcode.ai/provider/v1/chat/completions";
 const MODEL = "deepseek/deepseek-v4.1-flash";
-/** Same model on quicker servers, used when the first request stalls or returns something unusable. */
-const RETRY_MODEL = "deepseek/deepseek-v4.1-flash-fast";
 /** Two requests in a row have to fit inside a route's 300-second limit. */
 const REQUEST_TIMEOUT_MS = 130_000;
 
@@ -34,7 +32,8 @@ export async function requestJson<Parsed>(request: JsonRequest<Parsed>) {
   try {
     return await requestOnce(MODEL, request);
   } catch (error) {
-    console.warn(`Model request failed, retrying on ${RETRY_MODEL}`, error);
-    return requestOnce(RETRY_MODEL, request);
+    // The retry stays on the standard model: the -fast variant costs more per token.
+    console.warn(`Model request failed, retrying once on ${MODEL}`, error);
+    return requestOnce(MODEL, request);
   }
 }

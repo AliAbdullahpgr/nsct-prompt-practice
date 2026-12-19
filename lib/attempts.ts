@@ -19,12 +19,25 @@ export type Attempt = {
   status: "writing" | "marking" | "marked" | "failed";
 };
 
+export type AttemptSummary = {
+  id: string;
+  scenario_id: string;
+  started_at: Date;
+  status: Attempt["status"];
+  is_saved: boolean;
+  total: number | null;
+  band: string | null;
+  generated_title: string | null;
+};
+
+/** Only what a list needs: the full prompt and report stay in the database until a report is opened. */
 export async function listAttempts(userId: string) {
   return (await sql`
-    select a.id, a.scenario_id, a.started_at, a.submitted_at, a.marking_started_at, a.prompt, a.report, a.status,
+    select a.id, a.scenario_id, a.started_at, a.status, a.prompt is not null as is_saved,
+      (a.report->>'total')::float as total, a.report->>'band' as band,
       g.scenario->>'title' as generated_title
     from attempts a left join generated_scenarios g on g.id::text = a.scenario_id
-    where a.user_id = ${userId} order by a.started_at desc limit 50`) as (Attempt & { generated_title: string | null })[];
+    where a.user_id = ${userId} order by a.started_at desc limit 50`) as AttemptSummary[];
 }
 
 export async function findAttempt(id: string, userId: string) {

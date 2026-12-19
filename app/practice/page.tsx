@@ -2,7 +2,7 @@ import Link from "next/link";
 import { NewScenario } from "@/components/new-scenario";
 import { SiteHeader } from "@/components/site-header";
 import { StartTest } from "@/components/start-test";
-import { countUsedPrompts, listAttempts, type Attempt } from "@/lib/attempts";
+import { countUsedPrompts, listAttempts, type AttemptSummary } from "@/lib/attempts";
 import { requireStudent } from "@/lib/students";
 import { MARKED_PROMPTS_PER_ACCOUNT, MIN_PROMPT_WORDS, SCENARIOS_PER_ACCOUNT, TEST_MINUTES } from "@/lib/limits";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -19,14 +19,14 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Karachi",
 });
 
-function attemptOutcome({ id, status, prompt, report, started_at }: Attempt, now: number) {
-  if (report) return <Link href={`/report/${id}`}>{`${formatMarks(report.total)} / 100, ${report.band}`}</Link>;
-  if (prompt !== null) return <Link href={`/report/${id}`}>{status === "marking" ? "Being marked" : "Saved, not marked"}</Link>;
+function attemptOutcome({ id, status, is_saved, total, band, started_at }: AttemptSummary, now: number) {
+  if (total !== null) return <Link href={`/report/${id}`}>{`${formatMarks(total)} / 100, ${band}`}</Link>;
+  if (is_saved) return <Link href={`/report/${id}`}>{status === "marking" ? "Being marked" : "Saved, not marked"}</Link>;
   const isRunning = now - started_at.getTime() < TEST_MINUTES * 60_000;
   return isRunning ? <Link href={`/test/${id}`}>Continue writing</Link> : "Not submitted";
 }
 
-function scenarioName({ scenario_id, generated_title }: Awaited<ReturnType<typeof listAttempts>>[number]) {
+function scenarioName({ scenario_id, generated_title }: AttemptSummary) {
   const title = generated_title ?? SCENARIOS.find((scenario) => scenario.id === scenario_id)?.title;
   return title?.split(":")[0];
 }
