@@ -5,7 +5,7 @@ import { createAccount, signInWithEmail } from "@/app/actions";
 import { ConfirmEmail } from "@/components/confirm-email";
 import { authClient } from "@/lib/auth/client";
 
-export function AccountForms({ initialError }: { initialError: string }) {
+export function AccountForms({ initialError, next = "/practice" }: { initialError: string; next?: string }) {
   const [isNew, setIsNew] = useState(false);
   const [googleError, setGoogleError] = useState(initialError);
   const [hasLeftConfirm, setHasLeftConfirm] = useState(false);
@@ -17,7 +17,7 @@ export function AccountForms({ initialError }: { initialError: string }) {
   async function continueWithGoogle() {
     setGoogleError("");
     try {
-      await authClient.signIn.social({ provider: "google", callbackURL: "/practice" });
+      await authClient.signIn.social({ provider: "google", callbackURL: next });
     } catch (cause) {
       console.error("Google sign-in failed", cause);
       setGoogleError("Google sign-in did not start. Try again, or use your email.");
@@ -25,7 +25,7 @@ export function AccountForms({ initialError }: { initialError: string }) {
   }
 
   if (state?.unconfirmedEmail && !hasLeftConfirm) {
-    return <ConfirmEmail email={state.unconfirmedEmail} onLeave={() => setHasLeftConfirm(true)} />;
+    return <ConfirmEmail email={state.unconfirmedEmail} next={next} onLeave={() => setHasLeftConfirm(true)} />;
   }
 
   return (
@@ -50,6 +50,7 @@ export function AccountForms({ initialError }: { initialError: string }) {
         }}
         key={isNew ? "create" : "sign-in"}
       >
+        <input type="hidden" name="next" value={next} />
         {isNew && (
           <label>
             Name

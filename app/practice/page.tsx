@@ -3,6 +3,7 @@ import { NewScenario } from "@/components/new-scenario";
 import { SiteHeader } from "@/components/site-header";
 import { StartTest } from "@/components/start-test";
 import { countUsedPrompts, listAttempts, type AttemptSummary } from "@/lib/attempts";
+import { findPendingInvite } from "@/lib/admin-team";
 import { requireStudent } from "@/lib/students";
 import { MARKED_PROMPTS_PER_ACCOUNT, MIN_PROMPT_WORDS, SCENARIOS_PER_ACCOUNT, TEST_MINUTES } from "@/lib/limits";
 import { SCENARIOS } from "@/lib/scenarios";
@@ -46,11 +47,12 @@ function ScenarioRow({ id, title, summary, origin }: { id: string; title: string
 
 export default async function PracticePage() {
   const session = await requireStudent();
-  const [attempts, shared, usedPrompts, createdScenarios] = await Promise.all([
+  const [attempts, shared, usedPrompts, createdScenarios, invite] = await Promise.all([
     listAttempts(session.user.id),
     listSharedScenarios(session.user.id),
     countUsedPrompts(session.user.id),
     countCreatedScenarios(session.user.id),
+    findPendingInvite(session.user.email),
   ]);
   const promptsLeft = Math.max(0, MARKED_PROMPTS_PER_ACCOUNT - usedPrompts);
   const scenariosLeft = Math.max(0, SCENARIOS_PER_ACCOUNT - createdScenarios);
@@ -65,6 +67,12 @@ export default async function PracticePage() {
         <p className="lead">
           The clock starts when you open one. Have a quiet half hour ready, and no AI or notes, as in the real test.
         </p>
+        {invite && (
+          <p className="notice">
+            You have been invited to be an admin.{" "}
+            <Link href={`/auth/accept-invitation?invitationId=${invite}`}>See the invitation</Link>
+          </p>
+        )}
         <p className="origin">
           Practising as {session.student.name}, {session.student.institutionName}. <Link href="/profile">Change your details</Link>
         </p>

@@ -37,7 +37,7 @@ After signing in, everyone saves their name and institution once at `/profile` b
 
 ## Admin
 
-An account whose `role` in `neon_auth.user` is `admin` sees an Admin link. `/admin` lists every institution with its students, marked tests, average and best mark, and leads to each student's tests and reports. Accounts that have not saved their details are grouped under "No institution yet".
+An account is an admin if it is in the "NSCT admins" organization in Neon Auth (slug `nsct-admins`), or its `role` in `neon_auth.user` is `admin`. Admins see an Admin link. At `/admin/access` the first admin sets up the team and becomes its owner; team admins invite others by email. Neon Auth sends the email (the organization plugin's "Send invitation email" setting must be on), and its link opens `/auth/accept-invitation`, where the invitee signs in with that email and accepts. A pending invitation also shows on the Scenarios page, in case the email goes missing. `/admin` lists every institution with its students, marked tests, average and best mark, and leads to each student's tests and reports. Accounts that have not saved their details are grouped under "No institution yet".
 
 ## Limits
 

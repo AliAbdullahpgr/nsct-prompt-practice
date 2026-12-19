@@ -17,7 +17,9 @@ export default async function AdminPage() {
       <SiteHeader name={session.student.name} isAdmin />
       <main className="practice admin">
         <h1>Admin</h1>
-        <p className="lead">Every institution, its students and their results.</p>
+        <p className="lead">
+          Every institution, its students and their results. <Link href="/admin/access">Manage admins</Link>
+        </p>
         <ul className="notice totals">
           <li>
             <strong>{totals.accounts}</strong> accounts, <strong>{totals.students}</strong> with their details saved

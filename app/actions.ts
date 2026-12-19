@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
+import { safeNext } from "@/lib/next-path";
 import { hasUsedAllPrompts, openAttempt } from "@/lib/attempts";
 import { MARKED_PROMPTS_PER_ACCOUNT } from "@/lib/limits";
 import { findScenario } from "@/lib/scenarios/stored";
@@ -16,7 +17,7 @@ export async function signInWithEmail(_previous: AccountState, form: FormData): 
   const { error } = await auth.signIn.email({ email, password: String(form.get("password")) });
   if (error?.code === "email_not_confirmed") return { unconfirmedEmail: email };
   if (error) return { error: error.message || "Sign-in failed. Check your email and password." };
-  redirect("/practice");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function createAccount(_previous: AccountState, form: FormData): Promise<AccountState> {
@@ -28,7 +29,7 @@ export async function createAccount(_previous: AccountState, form: FormData): Pr
   });
   if (error) return { error: error.message || "The account could not be created. Check the details and try again." };
   if (!data.user.emailVerified) return { unconfirmedEmail: email };
-  redirect("/practice");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function confirmEmail(_previous: AccountState, form: FormData): Promise<AccountState> {
@@ -37,7 +38,7 @@ export async function confirmEmail(_previous: AccountState, form: FormData): Pro
     otp: String(form.get("code")).trim(),
   });
   if (error) return { error: "That code is wrong or has expired. Check it, or send a new one." };
-  redirect(data.token ? "/practice" : "/");
+  redirect(data.token ? safeNext(form.get("next")) : "/");
 }
 
 export async function resendCode(_previous: AccountState, form: FormData): Promise<AccountState> {

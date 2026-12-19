@@ -3,6 +3,7 @@ import { AccountForms } from "@/components/account-forms";
 import { LevelBubbles } from "@/components/level-bubbles";
 import { MadeBy } from "@/components/made-by";
 import { auth } from "@/lib/auth/server";
+import { safeNext } from "@/lib/next-path";
 import { MIN_PROMPT_WORDS, TEST_MINUTES } from "@/lib/limits";
 import { RUBRIC } from "@/lib/rubric";
 
@@ -25,8 +26,9 @@ const STEPS = [
 
 export default async function SignInPage({ searchParams }: PageProps<"/">) {
   const { data: session } = await auth.getSession();
-  if (session?.user) redirect("/practice");
-  const { error } = await searchParams;
+  const { error, next: nextParam } = await searchParams;
+  const next = safeNext(nextParam);
+  if (session?.user) redirect(next);
   const heaviest = Math.max(...RUBRIC.map(({ weight }) => weight));
 
   return (
@@ -78,7 +80,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/">) {
           </div>
         </section>
         <div className="account-column">
-          <AccountForms initialError={typeof error === "string" ? googleFailure(error) : ""} />
+          <AccountForms initialError={typeof error === "string" ? googleFailure(error) : ""} next={next} />
           <p className="fine-print">
             Unofficial practice made by a student. Not connected to HEC. Your prompt is sent to an AI provider for marking,
             so leave out personal details.

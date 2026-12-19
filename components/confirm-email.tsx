@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { confirmEmail, resendCode } from "@/app/actions";
 
-export function ConfirmEmail({ email, onLeave }: { email: string; onLeave: () => void }) {
+export function ConfirmEmail({ email, next, onLeave }: { email: string; next: string; onLeave: () => void }) {
   const [confirmState, confirmAction, isConfirming] = useActionState(confirmEmail, null);
   const [resendState, resendAction, isSending] = useActionState(resendCode, null);
 
@@ -15,6 +15,7 @@ export function ConfirmEmail({ email, onLeave }: { email: string; onLeave: () =>
       </p>
       <form action={confirmAction}>
         <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="next" value={next} />
         <label>
           Code from the email
           <input name="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus />

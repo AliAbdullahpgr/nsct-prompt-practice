@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "./auth/server";
+import { IS_ADMIN_SQL } from "./admin-team";
 import { sql } from "./database";
 
 export const MAX_NAME_CHARACTERS = 80;
@@ -53,21 +54,23 @@ export async function saveStudent(userId: string, name: string, institutionId: n
 
 /** The student's details and admin flag in one round trip; student is undefined until details are saved. */
 async function findStudentAndRole(userId: string) {
-  const rows = await sql`
-    select u.role = 'admin' as "isAdmin", s.user_id as "userId", s.name, s.institution_id as "institutionId",
+  const rows = await sql.query(
+    `select ${IS_ADMIN_SQL} as "isAdmin", s.user_id as "userId", s.name, s.institution_id as "institutionId",
       i.name as "institutionName"
     from neon_auth."user" u
     left join students s on s.user_id = u.id::text
     left join institutions i on i.id = s.institution_id
-    where u.id::text = ${userId}`;
+    where u.id::text = $1`,
+    [userId],
+  );
   const row = rows.at(0);
   const student = row?.userId ? ({ userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName } as Student) : undefined;
   return { student, isAdmin: row?.isAdmin === true };
 }
 
 export async function isAdmin(userId: string) {
-  const rows = await sql`select role from neon_auth."user" where id = ${userId}`;
-  return rows.at(0)?.role === "admin";
+  const rows = await sql.query(`select ${IS_ADMIN_SQL} as "isAdmin" from neon_auth."user" u where u.id::text = $1`, [userId]);
+  return rows.at(0)?.isAdmin === true;
 }
 
 /** For pages a student uses: signed in, with a name and an institution saved. */
