@@ -33,7 +33,7 @@ New email accounts must confirm a code sent by Neon Auth before they can sign in
 
 ## Limits
 
-`lib/limits.ts` allows 20 marked prompts and 10 random scenarios for the life of an account. Students only see these numbers when they reach them, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 60 markings and 30 scenarios in any 24 hours, because one person can create several accounts.
+`lib/limits.ts` allows 20 marked prompts and 10 random scenarios for the life of an account. Students only see these numbers when they reach them, and a marking or scenario that fails because of the AI does not count. The whole app is also capped at 500 markings and 150 scenarios in any 24 hours, because one person can create several accounts.
 
 ## Add a scenario
 
