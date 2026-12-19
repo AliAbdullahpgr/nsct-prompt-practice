@@ -301,48 +301,16 @@ pre {
 .made-by { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; margin-right: 1.5rem; color: var(--pencil); font-size: 0.9rem; line-height: 1.25; }
 .made-by img { flex: none; }
 .made-by small { display: block; font-size: 0.78rem; }
-.maker { position: relative; display: inline-block; }
-.maker-name {
-  background: none;
-  border: 0;
-  padding: 0;
-  font-weight: 700;
-  color: var(--rose);
-  text-decoration: underline dotted;
-  text-underline-offset: 0.25em;
-}
-.maker-card {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  z-index: 30;
-  translate: -50% 0;
-  padding-top: 0.5rem;
-  display: flex;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s, visibility 0.15s;
-}
-.maker-card a {
-  display: block;
-  padding: 0.55rem 0.9rem;
-  background: var(--paper);
-  border: 1.5px solid var(--rose);
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.maker-card a + a { border-left: 0; }
-.maker-card a:hover { background: var(--tint); }
-.maker:hover .maker-card, .maker:focus-within .maker-card { visibility: visible; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .maker-card { transition: none; } }
+.maker { display: flex; flex-wrap: wrap; }
+.maker strong { color: var(--graphite); }
+.maker a { font-weight: 600; }
+.maker a::before { content: "|"; display: inline-block; margin: 0 0.5rem; color: var(--rule); font-weight: 400; text-decoration: none; }
 @media (max-width: 800px) {
   .account-column { position: static; }
   .jump { display: block; text-align: center; text-decoration: none; margin-top: 1.25rem; }
   #account-heading { scroll-margin-top: 1rem; }
   .site-header { flex-wrap: wrap; }
   .made-by { order: 3; flex-basis: 100%; margin: 0; padding-top: 0.5rem; border-top: 1px solid var(--rule); }
-  .maker-card { left: auto; right: 0; translate: none; }
 }
 .made-by:last-child { margin-right: 0; }
 .site-header .brand { white-space: nowrap; }

@@ -6,27 +6,24 @@ const LINKS = [
   { label: "Instagram", href: "https://www.instagram.com/ali.breaks.ai/" },
 ];
 
-/** Sits in the navbar. The maker's links open on hover, and on focus or tap for keyboards and phones. */
+/** Sits in the navbar on every page. */
 export function MadeBy() {
   return (
     <div className="made-by">
       <Image src="/mnsuam-logo.png" alt={`${UNIVERSITY} logo`} width={34} height={34} />
-      <p>
-        Made by{" "}
-        <span className="maker">
-          <button type="button" className="maker-name">
-            Ali Abdullah
-          </button>
-          <span className="maker-card">
-            {LINKS.map(({ label, href }) => (
-              <a key={label} href={href} target="_blank" rel="noopener noreferrer">
-                {label}
-              </a>
-            ))}
+      <div>
+        <p className="maker">
+          <span>
+            Made by <strong>Ali Abdullah</strong>
           </span>
-        </span>
+          {LINKS.map(({ label, href }) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+            </a>
+          ))}
+        </p>
         <small>Computer Science Department, {UNIVERSITY}</small>
-      </p>
+      </div>
     </div>
   );
 }
