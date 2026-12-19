@@ -2,7 +2,7 @@ import Image from "next/image";
 
 const UNIVERSITY = "Muhammad Nawaz Sharif University of Agriculture, Multan";
 const LINKS = [
-  { label: "Portfolio", href: "https://ali-abdullah.vercel.app" },
+  { label: "Portfolio", href: "https://ali-abdullah-seven.vercel.app" },
   { label: "Instagram", href: "https://www.instagram.com/ali.breaks.ai/" },
 ];
 
