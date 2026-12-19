@@ -1,7 +1,7 @@
 // Universities and campuses in Multan, from Punjab HEC's list of recognised universities and HEC's list of campuses.
 export const MULTAN_INSTITUTIONS: { name: string; shortName: string }[] = [
   { name: "Bahauddin Zakariya University", shortName: "BZU" },
-  { name: "Muhammad Nawaz Shareef University of Agriculture, Multan", shortName: "MNSUAM" },
+  { name: "Muhammad Nawaz Sharif University of Agriculture, Multan", shortName: "MNSUAM" },
   { name: "Muhammad Nawaz Sharif University of Engineering and Technology, Multan", shortName: "MNS-UET" },
   { name: "The Women University Multan", shortName: "WUM" },
   { name: "Nishtar Medical University", shortName: "NMU" },
