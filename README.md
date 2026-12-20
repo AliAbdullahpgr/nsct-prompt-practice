@@ -33,7 +33,7 @@ New email accounts must confirm a code sent by Neon Auth before they can sign in
 
 ## Students and institutions
 
-After signing in, everyone saves their name and institution once at `/profile` before they can practise. The institution comes from a searchable list of universities and campuses in Multan (`lib/institutions.ts`), or the student types it. A typed one is saved unlisted, and a typed short name such as "BZU" matches the listed one. `scripts/migrate-students.ts` creates the `institutions` and `students` tables and seeds the list; it is safe to run again.
+After signing in, each student saves their name and institution once at `/profile` before they can practise. Admins are not asked, unless they want to practise too. The institution comes from a searchable list of universities and campuses in Multan (`lib/institutions.ts`), or the student types it. A typed one is saved unlisted, and a typed short name such as "BZU" matches the listed one. `scripts/migrate-students.ts` creates the `institutions` and `students` tables and seeds the list; it is safe to run again.
 
 ## Admin
 

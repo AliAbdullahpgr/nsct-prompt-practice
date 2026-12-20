@@ -20,7 +20,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
 
   return (
     <>
-      <SiteHeader name={session.student.name} isAdmin />
+      <SiteHeader name={session.name} isAdmin />
       <main className="practice admin">
         <p className="origin">
           <Link href={account.institutionId ? `/admin/institutions/${account.institutionId}` : "/admin/institutions/none"}>

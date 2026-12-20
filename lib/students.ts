@@ -63,20 +63,29 @@ export async function isAdmin(userId: string) {
   return (await adminAccess(userId)) !== null;
 }
 
-/** For pages a student uses: signed in, with a name and an institution saved. access is null for non-admins. */
-export async function requireStudent() {
+/** Anyone who may use the site: an admin, or a student with a name and institution saved. access is null for non-admins. */
+export async function requireViewer() {
   const { data: session } = await auth.getSession();
   if (!session?.user) redirect("/");
   const row = await findStudentAndAccess(session.user.id);
-  if (!row?.userId) redirect("/profile");
-  const student: Student = { userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName };
   const access = toAccess(row);
-  return { user: session.user, student, access, isAdmin: access !== null };
+  const student: Student | undefined = row?.userId
+    ? { userId: row.userId, name: row.name, institutionId: row.institutionId, institutionName: row.institutionName }
+    : undefined;
+  if (!student && !access) redirect("/profile");
+  return { user: session.user, student, name: student?.name ?? session.user.name, access, isAdmin: access !== null };
 }
 
-/** For admin pages: a student with admin access, else a 404. */
+/** For pages that practise: needs saved details. An admin without them is sent to the admin pages instead. */
+export async function requireStudent() {
+  const viewer = await requireViewer();
+  if (!viewer.student) redirect("/admin");
+  return { ...viewer, student: viewer.student };
+}
+
+/** For admin pages. An admin does not have to study anywhere, so no details are asked for. */
 export async function requireAdmin() {
-  const session = await requireStudent();
-  if (!session.access) notFound();
-  return { ...session, access: session.access };
+  const viewer = await requireViewer();
+  if (!viewer.access) notFound();
+  return { ...viewer, access: viewer.access };
 }

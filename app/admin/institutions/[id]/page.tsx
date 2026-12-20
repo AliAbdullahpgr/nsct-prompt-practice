@@ -21,7 +21,7 @@ export default async function InstitutionPage({ params }: PageProps<"/admin/inst
 
   return (
     <>
-      <SiteHeader name={session.student.name} isAdmin />
+      <SiteHeader name={session.name} isAdmin />
       <main className="practice admin">
         <p className="origin">
           {isFull ? <Link href="/admin">Admin</Link> : "Institution admin"} · <Link href="/admin/access">Manage admins</Link>

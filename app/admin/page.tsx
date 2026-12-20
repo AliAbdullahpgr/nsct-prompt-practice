@@ -14,7 +14,7 @@ export default async function AdminPage() {
 
   return (
     <>
-      <SiteHeader name={session.student.name} isAdmin />
+      <SiteHeader name={session.name} isAdmin />
       <main className="practice admin">
         <h1>Admin</h1>
         <p className="lead">

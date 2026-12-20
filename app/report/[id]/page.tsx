@@ -5,7 +5,7 @@ import { MarkAgain } from "@/components/mark-again";
 import { WatchMarking } from "@/components/watch-marking";
 import { SiteHeader } from "@/components/site-header";
 import { findAnyAttempt, findAttempt, type Attempt } from "@/lib/attempts";
-import { requireStudent } from "@/lib/students";
+import { requireViewer } from "@/lib/students";
 import { findAccount } from "@/lib/admin";
 import { canSeeInstitution } from "@/lib/admin-team";
 import { countWords, MARKING_STALLED_MINUTES, TEST_MINUTES } from "@/lib/limits";
@@ -56,7 +56,7 @@ function Criterion({ criterion, scored }: { criterion: (typeof RUBRIC)[number]; 
 }
 
 export default async function ReportPage({ params }: PageProps<"/report/[id]">) {
-  const session = await requireStudent();
+  const session = await requireViewer();
   const { id } = await params;
   const owned = await findAttempt(id, session.user.id);
   const anyAttempt = !owned && session.access ? await findAnyAttempt(id) : undefined;
@@ -80,7 +80,7 @@ export default async function ReportPage({ params }: PageProps<"/report/[id]">) 
 
   return (
     <>
-      <SiteHeader name={session.student.name} isAdmin={session.isAdmin} />
+      <SiteHeader name={session.name} isAdmin={session.isAdmin} />
       <main className="report">
         {owner && (
           <p className="notice">

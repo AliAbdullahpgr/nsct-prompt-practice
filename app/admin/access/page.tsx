@@ -33,7 +33,7 @@ export default async function AccessPage() {
 
   return (
     <>
-      <SiteHeader name={session.student.name} isAdmin />
+      <SiteHeader name={session.name} isAdmin />
       <main className="practice admin">
         <p className="origin">
           <Link href={isFull ? "/admin" : `/admin/institutions/${access.institutionId}`}>
