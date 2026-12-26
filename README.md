@@ -97,7 +97,7 @@ The app is built for classroom practice in Multan: students save a name and inst
 | **App** | Next.js 16 App Router, React 19, TypeScript |
 | **Auth** | Neon Auth (`@neon/auth`) with email, Google, and organizations |
 | **Database** | Neon Postgres via `@neondatabase/serverless` |
-| **Marking model** | DeepSeek V4.1 Flash through the Command Code API |
+| **Marking model** | DeepSeek V4.1 Flash through Vercel Token Pass, with the Command Code API as the backup |
 | **Validation** | Zod |
 | **Tests** | Vitest for scoring and student-name rules |
 | **Hosting** | Vercel, region `sin1` |
@@ -109,7 +109,7 @@ The app is built for classroom practice in Multan: students save a name and inst
 | **Runtime** | Node.js 22 or later |
 | **Database** | A Neon Postgres branch with `schema.sql` applied |
 | **Auth** | Neon Auth on the same branch, with invitation email enabled if you use admin invites |
-| **Marking** | A Command Code API key from [commandcode.ai/settings/keys](https://commandcode.ai/settings/keys). The $1 Go plan has no API access |
+| **Marking** | A Command Code API key from [commandcode.ai/settings/keys](https://commandcode.ai/settings/keys). The $1 Go plan has no API access. To use Vercel Token Pass first, also set `VERCEL_OIDC_TOKEN` |
 | **Also needed** | `NEON_AUTH_COOKIE_SECRET` of at least 32 characters, including at `next build` time |
 
 ## Quick Start
@@ -152,7 +152,7 @@ npm run build
 npm run calibrate
 ```
 
-`npm test` checks scoring without calling the model. `npm run calibrate` needs a working `COMMANDCODE_API_KEY`. `npm run build` needs `NEON_AUTH_COOKIE_SECRET`.
+`npm test` checks scoring without calling the model. `npm run calibrate` needs a working `COMMANDCODE_API_KEY`, or a `VERCEL_OIDC_TOKEN` from a Vercel team with Token Pass. `npm run build` needs `NEON_AUTH_COOKIE_SECRET`.
 
 ## Repository Layout
 
@@ -179,6 +179,7 @@ nsct-prompt-practice/
 
 - `lib/rubric.ts` — HEC criteria C1 to C5, indicator text, and the task brief given to the student
 - `lib/marker.ts` — one judge call that returns present indicators, quotes, and short feedback
+- `lib/model.ts` — sends model requests to Vercel Token Pass, then once to Command Code if that fails or the allowance is used up
 - `lib/scoring.ts` — quote checks, level rules, marks, bands, copy detection, and report flags
 - `lib/limits.ts` — 30-minute clock, 300-word minimum, account allowances, and daily platform caps
 - `lib/scenarios/` — built-in papers, random generation, and shared storage
